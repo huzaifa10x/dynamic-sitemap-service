@@ -62,6 +62,13 @@ export interface XmlRoutesOptions {
    * (serve it with the `stylesheet` handler). `false` leaves the XML unstyled.
    */
   stylesheet?: string | false;
+  /**
+   * `false` leaves hreflang (`xhtml:link`) alternates out of the XML. Together with
+   * `stylesheet: false` this makes browsers show their built-in collapsible XML tree — they only do
+   * that for a file with no stylesheet and no XHTML-namespace elements. Keep hreflang in the pages'
+   * own `<link rel="alternate">` tags when you turn it off here.
+   */
+  hreflang?: boolean;
 }
 
 /**
@@ -78,7 +85,7 @@ export function createXmlRoutes(sitemap: Sitemap, options: XmlRoutesOptions = {}
   const stylesheet = options.stylesheet === false ? undefined : (options.stylesheet ?? '/sitemap.css');
   return {
     index: {
-      GET: async (): Promise<Response> => new Response(await sitemap.xml({ stylesheet }), { headers: XML_HEADERS }),
+      GET: async (): Promise<Response> => new Response(await sitemap.xml({ stylesheet, hreflang: options.hreflang }), { headers: XML_HEADERS }),
     },
     stylesheet: {
       GET: async (): Promise<Response> => new Response(SITEMAP_CSS, { headers: { 'content-type': 'text/css; charset=utf-8' } }),
@@ -86,7 +93,7 @@ export function createXmlRoutes(sitemap: Sitemap, options: XmlRoutesOptions = {}
     chunk: {
       GET: async (_request: Request, context: { params: Promise<{ id: string }> | { id: string } }): Promise<Response> => {
         const { id } = await context.params;
-        const xml = await sitemap.chunkXml(Number(String(id).replace(/\.xml$/, '')), { stylesheet });
+        const xml = await sitemap.chunkXml(Number(String(id).replace(/\.xml$/, '')), { stylesheet, hreflang: options.hreflang });
         return xml ? new Response(xml, { headers: XML_HEADERS }) : new Response('Not found', { status: 404 });
       },
     },

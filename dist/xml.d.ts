@@ -2,9 +2,10 @@ import type { SitemapUrl } from './types.js';
 /**
  * A `<urlset>` document. hreflang and image namespaces are only declared when used.
  * `stylesheet` adds an `<?xml-stylesheet?>` instruction so browsers show a readable table
- * (search engines ignore it).
+ * (search engines ignore it). `hreflang: false` leaves the `xhtml:link` alternates out — with no
+ * stylesheet either, browsers then show their built-in XML tree.
  */
-export declare function buildUrlsetXml(urls: SitemapUrl[], stylesheet?: string): string;
+export declare function buildUrlsetXml(urls: SitemapUrl[], stylesheet?: string, hreflang?: boolean): string;
 /** A `<sitemapindex>` document pointing at the chunk files. */
 export declare function buildIndexXml(sitemaps: Array<{
     url: string;

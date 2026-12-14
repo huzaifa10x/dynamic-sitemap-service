@@ -83,7 +83,7 @@ export function createSitemap(config) {
         async xml(options = {}) {
             const all = await urls();
             if (all.length <= chunkSize)
-                return buildUrlsetXml(all, options.stylesheet);
+                return buildUrlsetXml(all, options.stylesheet, options.hreflang);
             const chunkUrl = options.chunkUrl ?? ((id) => `${baseUrl}/sitemaps/${id}.xml`);
             return buildIndexXml(Array.from({ length: Math.ceil(all.length / chunkSize) }, (_, id) => ({
                 url: chunkUrl(id),
@@ -92,7 +92,7 @@ export function createSitemap(config) {
         },
         async chunkXml(id, options = {}) {
             const part = Number.isInteger(id) && id >= 0 ? chunk(await urls(), id) : [];
-            return part.length ? buildUrlsetXml(part, options.stylesheet) : null;
+            return part.length ? buildUrlsetXml(part, options.stylesheet, options.hreflang) : null;
         },
         report: async () => (await loadStored())?.report,
     };

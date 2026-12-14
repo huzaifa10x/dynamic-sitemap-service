@@ -24,6 +24,13 @@ export interface XmlRoutesOptions {
      * (serve it with the `stylesheet` handler). `false` leaves the XML unstyled.
      */
     stylesheet?: string | false;
+    /**
+     * `false` leaves hreflang (`xhtml:link`) alternates out of the XML. Together with
+     * `stylesheet: false` this makes browsers show their built-in collapsible XML tree — they only do
+     * that for a file with no stylesheet and no XHTML-namespace elements. Keep hreflang in the pages'
+     * own `<link rel="alternate">` tags when you turn it off here.
+     */
+    hreflang?: boolean;
 }
 /**
  * Route handlers that serve the sitemap as hand-built XML — a browser-readable table (like

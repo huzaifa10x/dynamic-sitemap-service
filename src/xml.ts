@@ -9,10 +9,11 @@ const pi = (stylesheet?: string): string[] =>
 /**
  * A `<urlset>` document. hreflang and image namespaces are only declared when used.
  * `stylesheet` adds an `<?xml-stylesheet?>` instruction so browsers show a readable table
- * (search engines ignore it).
+ * (search engines ignore it). `hreflang: false` leaves the `xhtml:link` alternates out — with no
+ * stylesheet either, browsers then show their built-in XML tree.
  */
-export function buildUrlsetXml(urls: SitemapUrl[], stylesheet?: string): string {
-  const hasAlternates = urls.some((u) => u.alternates);
+export function buildUrlsetXml(urls: SitemapUrl[], stylesheet?: string, hreflang = true): string {
+  const hasAlternates = hreflang && urls.some((u) => u.alternates);
   const hasImages = urls.some((u) => u.images?.length);
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -24,7 +25,7 @@ export function buildUrlsetXml(urls: SitemapUrl[], stylesheet?: string): string 
   ];
   for (const u of urls) {
     lines.push('<url>', `<loc>${esc(u.url)}</loc>`);
-    for (const [lang, href] of Object.entries(u.alternates?.languages ?? {}))
+    for (const [lang, href] of Object.entries((hreflang && u.alternates?.languages) || {}))
       lines.push(`<xhtml:link rel="alternate" hreflang="${esc(lang)}" href="${esc(href)}" />`);
     if (u.lastModified) lines.push(`<lastmod>${esc(u.lastModified)}</lastmod>`);
     if (u.changeFrequency) lines.push(`<changefreq>${u.changeFrequency}</changefreq>`);

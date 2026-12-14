@@ -34,7 +34,7 @@ including `vendor/` and `sitemap.routes.mjs`.
 **Other ways to install** — use `init --no-vendor` after either of these:
 
 - Git dependency (needs the repo to be public, or git credentials on every machine that installs):
-  `npm install github:huzaifa10x/dynamic-sitemap-service#v1.1.0`
+  `npm install github:huzaifa10x/dynamic-sitemap-service#v1.2.0`
 - GitHub Packages: `npm publish` from this repo, then in each project an `.npmrc` with
   `@huzaifa10x:registry=https://npm.pkg.github.com` and `//npm.pkg.github.com/:_authToken=${NPM_TOKEN}`, with
   `NPM_TOKEN` (a token with `read:packages`) set on every host.

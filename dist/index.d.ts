@@ -22,10 +22,12 @@ export interface Sitemap {
     xml(options?: {
         chunkUrl?: (id: number) => string;
         stylesheet?: string;
+        hreflang?: boolean;
     }): Promise<string>;
     /** XML urlset for one chunk. Null when the id is out of range. */
     chunkXml(id: number, options?: {
         stylesheet?: string;
+        hreflang?: boolean;
     }): Promise<string | null>;
     /** Report of the latest sync, if any. */
     report(): Promise<SyncReport | undefined>;

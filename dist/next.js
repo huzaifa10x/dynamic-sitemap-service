@@ -60,7 +60,7 @@ export function createXmlRoutes(sitemap, options = {}) {
     const stylesheet = options.stylesheet === false ? undefined : (options.stylesheet ?? '/sitemap.css');
     return {
         index: {
-            GET: async () => new Response(await sitemap.xml({ stylesheet }), { headers: XML_HEADERS }),
+            GET: async () => new Response(await sitemap.xml({ stylesheet, hreflang: options.hreflang }), { headers: XML_HEADERS }),
         },
         stylesheet: {
             GET: async () => new Response(SITEMAP_CSS, { headers: { 'content-type': 'text/css; charset=utf-8' } }),
@@ -68,7 +68,7 @@ export function createXmlRoutes(sitemap, options = {}) {
         chunk: {
             GET: async (_request, context) => {
                 const { id } = await context.params;
-                const xml = await sitemap.chunkXml(Number(String(id).replace(/\.xml$/, '')), { stylesheet });
+                const xml = await sitemap.chunkXml(Number(String(id).replace(/\.xml$/, '')), { stylesheet, hreflang: options.hreflang });
                 return xml ? new Response(xml, { headers: XML_HEADERS }) : new Response('Not found', { status: 404 });
             },
         },

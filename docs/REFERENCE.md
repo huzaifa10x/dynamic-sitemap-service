@@ -156,6 +156,16 @@ export const { GET } = createXmlRoutes(sitemap).stylesheet
 
 Search engines ignore the stylesheet and read the same XML. `createXmlRoutes(sitemap, { stylesheet: false })`
 leaves it out; `{ stylesheet: '/my.css' }` points at your own (the built-in one is exported as `SITEMAP_CSS`).
+To get the browser's own collapsible XML tree instead ("This XML file does not appear to have any style
+information…"), the file must have no stylesheet **and** no hreflang entries:
+
+```js
+export const { GET } = createXmlRoutes(sitemap, { stylesheet: false, hreflang: false }).index
+```
+
+hreflang then has to come from the pages' own `<link rel="alternate" hreflang>` tags (Next's
+`alternates.languages` metadata), which search engines treat the same way.
+
 Next's metadata route (`app/sitemap.js` + `sitemap.handler()`) still works but cannot attach a stylesheet.
 
 ## Large sites
