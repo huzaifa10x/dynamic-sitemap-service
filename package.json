@@ -1,6 +1,6 @@
 {
   "name": "@huzaifa10x/dynamic-sitemap-service",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Self-updating /sitemap.xml for Next.js App Router projects: full API pagination sync, crawler verification, snapshot diffing and accurate lastmod. Works on Vercel, PM2/VPS, Hostinger Node.js and static export.",
   "type": "module",
   "license": "UNLICENSED",

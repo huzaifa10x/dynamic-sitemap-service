@@ -92,31 +92,29 @@ export const sitemap = createSitemap({
 export default sitemap
 `;
 
-const xmlRoute = (rel: string, staticExport: boolean): string => `import { createXmlRoutes } from '${PKG}/next'
+const xmlRoute = (rel: string, staticExport: boolean, cacheComponents: boolean): string => `import { createXmlRoutes } from '${PKG}/next'
 import { sitemap } from '${rel}'
 
 // Serves /sitemap.xml (styled for browsers by /sitemap.css; search engines read the plain XML).
-${staticExport ? "export const dynamic = 'force-static'" : '// Regenerated in the background at most once an hour. Must be a literal number.\nexport const revalidate = 3600'}
+${cacheComponents ? '// cacheComponents is on: segment config is not allowed, so this runs per request (syncs are throttled by minSyncIntervalMs).' : staticExport ? "export const dynamic = 'force-static'" : '// Regenerated in the background at most once an hour. Must be a literal number.\nexport const revalidate = 3600'}
 
 export const { GET } = createXmlRoutes(sitemap).index
 `;
 
-const cssRoute = (rel: string): string => `import { createXmlRoutes } from '${PKG}/next'
+const cssRoute = (rel: string, cacheComponents: boolean): string => `import { createXmlRoutes } from '${PKG}/next'
 import { sitemap } from '${rel}'
 
 // The stylesheet that makes /sitemap.xml readable in a browser.
-export const dynamic = 'force-static'
-
+${cacheComponents ? '' : "export const dynamic = 'force-static'\n"}
 export const { GET } = createXmlRoutes(sitemap).stylesheet
 `;
 
-const refreshRoute = (rel: string): string => `import { createRefreshRoute } from '${PKG}/next'
+const refreshRoute = (rel: string, cacheComponents: boolean): string => `import { createRefreshRoute } from '${PKG}/next'
 import { sitemap } from '${rel}'
 
 // POST /api/sitemap/refresh   with   Authorization: Bearer <SITEMAP_REFRESH_SECRET>
 // Syncs now and purges the cached /sitemap.xml — for a backend webhook or a cron job.
-export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+${cacheComponents ? '' : "export const dynamic = 'force-dynamic'\n"}export const maxDuration = 60
 
 export const { GET, POST } = createRefreshRoute(sitemap)
 `;
@@ -141,6 +139,8 @@ function init(): void {
     .join('\n');
   const trailingSlash = /trailingSlash\s*:\s*true/.test(nextConfig);
   const staticExport = /output\s*:\s*['"]export['"]/.test(nextConfig);
+  // Next 16 `cacheComponents` rejects the `dynamic` / `revalidate` segment config.
+  const cacheComponents = /cacheComponents\s*:\s*true/.test(nextConfig);
   const site = (flag('site') ?? 'https://example.com').replace(/\/+$/, '');
 
   const write = (rel: string, content: string): void => {
@@ -195,10 +195,10 @@ function init(): void {
   }
   if (metadataFile && !force) say(`kept     ${metadataFile} (exists — re-run with --force to switch to the browser-styled XML routes)`);
   else {
-    write(`${appDir}/sitemap.xml/route.${ext}`, xmlRoute(`${up}../sitemap.config.mjs`, staticExport));
-    write(`${appDir}/sitemap.css/route.${ext}`, cssRoute(`${up}../sitemap.config.mjs`));
+    write(`${appDir}/sitemap.xml/route.${ext}`, xmlRoute(`${up}../sitemap.config.mjs`, staticExport, cacheComponents));
+    write(`${appDir}/sitemap.css/route.${ext}`, cssRoute(`${up}../sitemap.config.mjs`, cacheComponents));
   }
-  if (!staticExport) write(`${appDir}/api/sitemap/refresh/route.${ts ? 'ts' : 'js'}`, refreshRoute(`${up}../../../sitemap.config.mjs`));
+  if (!staticExport) write(`${appDir}/api/sitemap/refresh/route.${ts ? 'ts' : 'js'}`, refreshRoute(`${up}../../../sitemap.config.mjs`, cacheComponents));
 
   const manifest = writeRoutesManifest('sitemap.routes.mjs', { cwd });
   say(`scanned  ${manifest.routes.length} static routes → sitemap.routes.mjs`);
@@ -206,6 +206,16 @@ function init(): void {
   const ignoreFile = path.join(cwd, '.gitignore');
   const ignore = fs.existsSync(ignoreFile) ? fs.readFileSync(ignoreFile, 'utf8') : '';
   if (!ignore.includes('.sitemap-state')) fs.writeFileSync(ignoreFile, `${ignore.replace(/\n*$/, '\n')}\n# sitemap snapshot (runtime state)\n/.sitemap-state/\n`);
+
+  // A project that git-ignores vendor/ would deploy without the package ("dynamic-sitemap: command not found").
+  if (fs.existsSync(path.join(cwd, VENDOR_DIR)) && fs.existsSync(ignoreFile)) {
+    const current = fs.readFileSync(ignoreFile, 'utf8');
+    const fixed = current.includes('!/vendor/dynamic-sitemap-service/') ? current : current.replace(/^\/?vendor\/?\*{0,2}[ \t]*$/m, '/vendor/*\n!/vendor/dynamic-sitemap-service/');
+    if (fixed !== current) {
+      fs.writeFileSync(ignoreFile, fixed);
+      say('updated  .gitignore (vendor/ was ignored — vendor/dynamic-sitemap-service must be committed)');
+    }
+  }
 
   const manager = fs.existsSync(path.join(cwd, 'pnpm-lock.yaml')) ? 'pnpm' : fs.existsSync(path.join(cwd, 'yarn.lock')) ? 'yarn' : 'npm';
   const todo = [`run \`${manager} install\``];

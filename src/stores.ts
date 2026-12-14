@@ -36,8 +36,8 @@ export interface FileStoreOptions {
  * never leaves a half-written snapshot behind.
  */
 export function fileStore(options: FileStoreOptions = {}): SnapshotStore {
-  const dir = path.resolve(options.dir ?? path.join(process.cwd(), '.sitemap-state'));
-  const file = path.join(dir, options.file ?? 'snapshot.json');
+  const dir = path.resolve(/*turbopackIgnore: true*/ options.dir ?? path.join(/*turbopackIgnore: true*/ process.cwd(), '.sitemap-state'));
+  const file = path.join(/*turbopackIgnore: true*/ dir, options.file ?? 'snapshot.json');
   return {
     kind: `file:${file}`,
     durable: options.durable ?? true,
