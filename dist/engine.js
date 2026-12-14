@@ -82,6 +82,8 @@ export async function runSync(ctx) {
             return { source, error };
         }
     }));
+    /** A previously stored URL is only worth keeping if today's config would still accept it. */
+    const stillValid = (path) => normalizePath(path, baseUrl, trailingSlash) === path && (!config.include || matchesAny(path, config.include)) && !matchesAny(path, config.exclude);
     const candidates = new Map();
     /** Entries copied verbatim from the previous snapshot (failed source / held removal). */
     const carried = new Map();
@@ -99,7 +101,7 @@ export async function runSync(ctx) {
             }
             if (mode === 'keep-previous')
                 for (const entry of prevList)
-                    if (!candidates.has(entry.path))
+                    if (!candidates.has(entry.path) && stillValid(entry.path))
                         carried.set(entry.path, entry);
             failedSources.push({ name: source.name, error: message, action: mode === 'skip' ? 'skipped' : 'kept-previous' });
             log.error(`source "${source.name}" failed (${message}) — ${mode === 'skip' ? 'skipped' : `kept its ${prevList.length} previous URLs`}`);
@@ -128,7 +130,8 @@ export async function runSync(ctx) {
         /* Removal guard: a source that suddenly "loses" most of its URLs is more likely broken than pruned. */
         const guard = config.removalGuard;
         if (guard !== false && prevList.length >= (guard?.minPrevious ?? 10)) {
-            const missing = prevList.filter((e) => !candidates.has(e.path));
+            // URLs the current config rejects (new exclude rule, changed trailingSlash) go at once and do not count.
+            const missing = prevList.filter((e) => !candidates.has(e.path) && stillValid(e.path));
             if (missing.length / prevList.length > (guard?.maxRatio ?? 0.5)) {
                 const seen = (previous?.heldRemovals?.[source.name] ?? 0) + 1;
                 if (seen < (guard?.confirmRuns ?? 2)) {
@@ -144,7 +147,11 @@ export async function runSync(ctx) {
     linkLocales(candidates, config);
     /* 2. Verify — fetch pages like a crawler would, within a time budget. */
     const verdicts = new Map();
-    const wantsVerify = (c) => c.input.verify ?? c.source.verify ?? verify.enabled;
+    // Verifying against a placeholder domain would "prove" every page missing.
+    const placeholder = !verify.origin && /(^|\.)(example\.(com|org|net)|your-domain\.com)$/i.test(new URL(baseUrl).hostname);
+    if (placeholder)
+        log.warn(`baseUrl is still the placeholder ${baseUrl} — set the real domain; page verification is off until then`);
+    const wantsVerify = (c) => !placeholder && (c.input.verify ?? c.source.verify ?? verify.enabled);
     const queue = [...candidates.values()]
         .filter(wantsVerify)
         .filter((c) => {

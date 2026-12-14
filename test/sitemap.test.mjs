@@ -229,3 +229,13 @@ test('fileStore persists across instances and scanAppRoutes maps the app directo
   assert.equal(second.routes[0].lastmod, '2026-01-01T00:00:00.000Z');
   assert.equal(second.routes[1].lastmod, '2026-06-01T00:00:00.000Z');
 });
+
+test('a config change (trailingSlash, exclude) takes effect at once and never leaves stale duplicates', async () => {
+  const store = memoryStore();
+  const pages = Array.from({ length: 12 }, (_, i) => `/p${i}/`).concat(['/dashboard/a/', '/dashboard/b/']);
+  await site({ sources: [staticSource(pages)], store }).sync();
+  const report = await site({ sources: [staticSource(pages)], store, trailingSlash: false, exclude: ['/dashboard/**'] }).sync();
+  assert.equal(report.total, 12);
+  assert.deepEqual(report.heldSources, []);
+  assert.ok(report.removed.includes('/p0/') && report.added.includes('/p0'));
+});

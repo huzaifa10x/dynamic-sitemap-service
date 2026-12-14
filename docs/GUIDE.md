@@ -162,6 +162,8 @@ The response is the diff: `{ "total": 412, "added": [...], "removed": [...], "mo
 | --- | --- |
 | Build fails: *conflicting public file and page file* | Delete `public/sitemap.xml`. |
 | Build fails: *Sitemap source "x" failed and there is no previous snapshot* | The API was unreachable during the build and there is nothing to fall back on. Fix the API/URL, or set `onSourceError: 'skip'` to publish without that source. |
+| URLs are on `your-domain.com` / `example.com` | `baseUrl` was never set. Put the real domain in `sitemap.config.mjs` (or the `SITE_URL` env var). |
+| Dynamic pages are missing or 404 when clicked | The `path` returned by `map` must be the URL of the page in `app/` (`app/car-brands/[slug]` → `/car-brands/${slug}`), and the field must be the one the page links with. |
 | A page is missing | Call the refresh endpoint and read `excluded` in the response: it names the reason (`gone`, `redirect`, `noindex`, `canonical`). `canonical` means the page declares a different URL as canonical. |
 | A deleted item is still listed | It is removed at the next sync; call the refresh endpoint. If a source lost more than half its URLs at once, the removal is held for one sync on purpose. |
 | `lastmod` missing on some URLs | The URL has no timestamp and no durable store is configured (typical on Vercel without KV). |

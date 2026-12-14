@@ -1,29 +1,57 @@
 {
   "name": "@huzaifa10x/dynamic-sitemap-service",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Self-updating /sitemap.xml for Next.js App Router projects: full API pagination sync, crawler verification, snapshot diffing and accurate lastmod. Works on Vercel, PM2/VPS, Hostinger Node.js and static export.",
   "type": "module",
   "license": "UNLICENSED",
-  "repository": { "type": "git", "url": "git+https://github.com/huzaifa10x/dynamic-sitemap-service.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huzaifa10x/dynamic-sitemap-service.git"
+  },
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./next": { "types": "./dist/next.d.ts", "default": "./dist/next.js" },
-    "./scan": { "types": "./dist/scan.d.ts", "default": "./dist/scan.js" },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./next": {
+      "types": "./dist/next.d.ts",
+      "default": "./dist/next.js"
+    },
+    "./scan": {
+      "types": "./dist/scan.d.ts",
+      "default": "./dist/scan.js"
+    },
     "./package.json": "./package.json"
   },
-  "bin": { "dynamic-sitemap": "dist/cli.js" },
-  "files": ["dist", "README.md", "docs"],
+  "bin": {
+    "dynamic-sitemap": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "docs"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test test/*.test.mjs"
   },
-  "engines": { "node": ">=18.17" },
-  "peerDependencies": { "next": ">=13.4" },
-  "peerDependenciesMeta": { "next": { "optional": true } },
-  "publishConfig": { "registry": "https://npm.pkg.github.com" },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "peerDependencies": {
+    "next": ">=13.4"
+  },
+  "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "^5.6.0"
