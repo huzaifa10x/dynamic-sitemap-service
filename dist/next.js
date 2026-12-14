@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
+import { SITEMAP_CSS } from './xml.js';
 const XML_HEADERS = { 'content-type': 'application/xml; charset=utf-8' };
 const sameSecret = (a, b) => timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
 /**
@@ -46,23 +47,28 @@ export function createRefreshRoute(sitemap, options = {}) {
     return { GET: handle, POST: handle };
 }
 /**
- * Route handlers for sites that outgrow one file (> `chunkSize` URLs) and need a real sitemap index
- * at `/sitemap.xml` — something `app/sitemap.js` + `generateSitemaps` does not produce.
+ * Route handlers that serve the sitemap as hand-built XML — a browser-readable table (like
+ * WordPress SEO plugins), and a real sitemap index once the site passes `chunkSize` URLs.
  *
  *   // app/sitemap.xml/route.js      → export const { GET } = createXmlRoutes(sitemap).index
- *   // app/sitemaps/[id]/route.js    → export const { GET } = createXmlRoutes(sitemap).chunk
+ *   // app/sitemap.css/route.js      → export const { GET } = createXmlRoutes(sitemap).stylesheet
+ *   // app/sitemaps/[id]/route.js    → export const { GET } = createXmlRoutes(sitemap).chunk   (large sites only)
  *
- * (Use these INSTEAD of `app/sitemap.js`, not together with it.)
+ * Use these INSTEAD of `app/sitemap.js`, not together with it.
  */
-export function createXmlRoutes(sitemap) {
+export function createXmlRoutes(sitemap, options = {}) {
+    const stylesheet = options.stylesheet === false ? undefined : (options.stylesheet ?? '/sitemap.css');
     return {
         index: {
-            GET: async () => new Response(await sitemap.xml(), { headers: XML_HEADERS }),
+            GET: async () => new Response(await sitemap.xml({ stylesheet }), { headers: XML_HEADERS }),
+        },
+        stylesheet: {
+            GET: async () => new Response(SITEMAP_CSS, { headers: { 'content-type': 'text/css; charset=utf-8' } }),
         },
         chunk: {
             GET: async (_request, context) => {
                 const { id } = await context.params;
-                const xml = await sitemap.chunkXml(Number(String(id).replace(/\.xml$/, '')));
+                const xml = await sitemap.chunkXml(Number(String(id).replace(/\.xml$/, '')), { stylesheet });
                 return xml ? new Response(xml, { headers: XML_HEADERS }) : new Response('Not found', { status: 404 });
             },
         },

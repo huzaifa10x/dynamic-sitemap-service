@@ -21,18 +21,20 @@ npm install
 | --- | --- |
 | copies the compiled package to `vendor/dynamic-sitemap-service/` and adds it as a `file:` dependency | the deploy needs no token, registry or access to this private repo — it works the same on Vercel, PM2 and Hostinger |
 | creates `sitemap.config.mjs` | the one file you edit |
-| creates `app/sitemap.js` or `app/sitemap.ts` | serves `/sitemap.xml` |
+| creates `app/sitemap.xml/route.(js\|ts)` | serves `/sitemap.xml` |
+| creates `app/sitemap.css/route.(js\|ts)` | stylesheet that makes the sitemap readable in a browser |
 | creates `app/api/sitemap/refresh/route.(js\|ts)` | optional "update now" endpoint (skipped for static export) |
 | prefixes the `dev` and `build` scripts with `dynamic-sitemap scan` | keeps the list of static pages current |
 | writes `sitemap.routes.mjs` and ignores `.sitemap-state/` in git | static-page manifest; runtime state |
 
-Existing files are never overwritten (pass `--force` to regenerate them). Commit everything it created,
+Existing files are never overwritten. `--force` regenerates the routes (and replaces an older `app/sitemap.js`
+with the route handler); `sitemap.config.mjs` is never touched. Commit everything it created,
 including `vendor/` and `sitemap.routes.mjs`.
 
 **Other ways to install** — use `init --no-vendor` after either of these:
 
 - Git dependency (needs the repo to be public, or git credentials on every machine that installs):
-  `npm install github:huzaifa10x/dynamic-sitemap-service#v1.0.0`
+  `npm install github:huzaifa10x/dynamic-sitemap-service#v1.1.0`
 - GitHub Packages: `npm publish` from this repo, then in each project an `.npmrc` with
   `@huzaifa10x:registry=https://npm.pkg.github.com` and `//npm.pkg.github.com/:_authToken=${NPM_TOKEN}`, with
   `NPM_TOKEN` (a token with `read:packages`) set on every host.
@@ -136,7 +138,7 @@ Cluster mode is fine: snapshot writes are atomic.
 
 ### Static export (`output: 'export'`)
 
-`init` generates `app/sitemap.js` with `dynamic = 'force-static'`, so every build writes a correct
+`init` generates `app/sitemap.xml/route.js` with `dynamic = 'force-static'`, so every build writes a correct
 `out/sitemap.xml`. Nothing can change between builds without a server; see
 [`examples/static-export.md`](../examples/static-export.md) for refreshing it on a schedule.
 
@@ -146,7 +148,7 @@ Three mechanisms, use any combination:
 
 | Mechanism | Latency | Setup |
 | --- | --- | --- |
-| ISR (`export const revalidate = 3600` in `app/sitemap`) | up to the revalidate period, on the next request | none |
+| ISR (`export const revalidate = 3600` in `app/sitemap.xml/route`) | up to the revalidate period, on the next request | none |
 | Refresh endpoint called by your backend when content is saved | seconds | `SITEMAP_REFRESH_SECRET` + one HTTP call from the backend |
 | Cron calling the refresh endpoint or `npm run sitemap:sync` | your schedule | a cron entry |
 

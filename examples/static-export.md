@@ -2,15 +2,14 @@
 
 There is no server, so the sitemap can only change when something regenerates it.
 
-`app/sitemap.js`:
+`app/sitemap.xml/route.js` (and the same with `.stylesheet` in `app/sitemap.css/route.js`):
 
 ```js
-import { sitemap } from '../sitemap.config.mjs'
+import { createXmlRoutes } from '@huzaifa10x/dynamic-sitemap-service/next'
+import { sitemap } from '../../sitemap.config.mjs'
 
 export const dynamic = 'force-static'
-export default function Sitemap() {
-  return sitemap.handler()
-}
+export const { GET } = createXmlRoutes(sitemap).index
 ```
 
 Every `next build` writes an up-to-date `out/sitemap.xml`. To refresh it between builds, run this on a

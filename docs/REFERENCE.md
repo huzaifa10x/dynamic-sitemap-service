@@ -15,7 +15,7 @@ Everything the service does and every option, in one place. For installation see
 
 | Method | |
 | --- | --- |
-| `handler()` | default export for `app/sitemap.(js\|ts)`; `handler({ id })` returns one chunk |
+| `handler()` | default export for Next's metadata route `app/sitemap.(js\|ts)`, if you prefer it over the route handlers; `handler({ id })` returns one chunk |
 | `sync()` | run a full sync now, persist the snapshot, return the report |
 | `urls()` | the current URL list (re-syncs when the snapshot is older than `minSyncIntervalMs`) |
 | `xml()`, `chunkXml(id)`, `chunkCount()`, `generateSitemaps()` | XML output and chunking |
@@ -94,7 +94,7 @@ What you lose without a durable store is narrower than it sounds, because most s
 
 ## Hosting
 
-**Vercel.** `app/sitemap.js` is prerendered at build and regenerated in the background every `revalidate`
+**Vercel.** `/sitemap.xml` is prerendered at build and regenerated in the background every `revalidate`
 seconds (ISR); the result is cached at the edge. The function filesystem is read-only apart from an ephemeral
 `/tmp`, so add an Upstash Redis / Vercel KV integration (two env vars, picked up automatically) if you want
 hash-based `lastmod` and remembered verdicts. A build has no running site to verify against and — without a
@@ -113,7 +113,7 @@ from git can recreate the app folder, so point `SITEMAP_STATE_DIR` at a folder o
 stopped when idle; the sitemap is then refreshed by the first request after the revalidation period.
 
 **Static export (`output: 'export'`).** There is no server, so nothing can update between builds. Add
-`export const dynamic = 'force-static'` to `app/sitemap.js`; the sitemap is correct as of each build. To refresh
+`export const dynamic = 'force-static'` to `app/sitemap.xml/route.js`; the sitemap is correct as of each build. To refresh
 it without rebuilding the site, run `dynamic-sitemap generate --out out/sitemap.xml`
 on a schedule (CI or cron) and upload the file. The refresh route is not available.
 
@@ -142,9 +142,25 @@ short by its budget keeps the pages it did not reach.
 Verification is incremental: each sync checks never-seen URLs first, then the ones checked longest ago, until
 `budgetMs` (20 s) runs out; the rest keep their previous verdict. `recheckAfterMs` spaces re-checks out.
 
+## How it looks in a browser
+
+Browsers do not pretty-print a sitemap that contains hreflang (`xhtml:link`) entries — they show it as one
+run of text — and Chrome no longer supports XSL stylesheets. The route handlers therefore reference a CSS
+stylesheet (`<?xml-stylesheet type="text/css" href="/sitemap.css"?>`) that lays the file out as a table:
+
+```js
+// app/sitemap.css/route.js
+export const dynamic = 'force-static'
+export const { GET } = createXmlRoutes(sitemap).stylesheet
+```
+
+Search engines ignore the stylesheet and read the same XML. `createXmlRoutes(sitemap, { stylesheet: false })`
+leaves it out; `{ stylesheet: '/my.css' }` points at your own (the built-in one is exported as `SITEMAP_CSS`).
+Next's metadata route (`app/sitemap.js` + `sitemap.handler()`) still works but cannot attach a stylesheet.
+
 ## Large sites
 
-One sitemap file may hold 50 000 URLs. Beyond `chunkSize` (45 000) use the route handlers, which serve a real
+One sitemap file may hold 50 000 URLs. Beyond `chunkSize` (45 000) add the chunk route; `/sitemap.xml` then serves a real
 sitemap index at `/sitemap.xml` (something `generateSitemaps` does not do):
 
 ```js

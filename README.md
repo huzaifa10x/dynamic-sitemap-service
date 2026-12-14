@@ -22,7 +22,8 @@ npx github:huzaifa10x/dynamic-sitemap-service init --site https://your-domain.co
 npm install
 ```
 
-That creates `sitemap.config.mjs`, `app/sitemap.(js|ts)`, an optional refresh endpoint, and adds a scan step to
+That creates `sitemap.config.mjs`, the `/sitemap.xml` route (plus a small stylesheet so it opens as a readable
+table in a browser), an optional refresh endpoint, and adds a scan step to
 the `dev` and `build` scripts. Add your API sources to `sitemap.config.mjs`, deploy, and open `/sitemap.xml`.
 
 The full walkthrough — existing and new projects, each host — is in **[docs/GUIDE.md](docs/GUIDE.md)**.
@@ -34,7 +35,8 @@ Every option is in **[docs/REFERENCE.md](docs/REFERENCE.md)**. Ready-made config
 your-next-app/
 ├─ sitemap.config.mjs            ← the only file you edit: base URL, sources, rules
 ├─ sitemap.routes.mjs            ← generated list of static pages (commit it)
-├─ app/sitemap.js | sitemap.ts   ← 3 lines; serves /sitemap.xml with hourly ISR
+├─ app/sitemap.xml/route.js      ← 4 lines; serves /sitemap.xml with hourly ISR
+├─ app/sitemap.css/route.js      ← makes the sitemap readable in a browser
 ├─ app/api/sitemap/refresh/      ← optional: "update now" webhook
 └─ vendor/dynamic-sitemap-service/   ← the compiled package (or an npm/git dependency instead)
 ```
@@ -61,13 +63,12 @@ export const sitemap = createSitemap({
 ```
 
 ```js
-// app/sitemap.js
-import { sitemap } from '../sitemap.config.mjs'
+// app/sitemap.xml/route.js
+import { createXmlRoutes } from '@huzaifa10x/dynamic-sitemap-service/next'
+import { sitemap } from '../../sitemap.config.mjs'
 
 export const revalidate = 3600
-export default function Sitemap() {
-  return sitemap.handler()
-}
+export const { GET } = createXmlRoutes(sitemap).index
 ```
 
 ## How it works

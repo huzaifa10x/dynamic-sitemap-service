@@ -239,3 +239,10 @@ test('a config change (trailingSlash, exclude) takes effect at once and never le
   assert.deepEqual(report.heldSources, []);
   assert.ok(report.removed.includes('/p0/') && report.added.includes('/p0'));
 });
+
+test('stylesheet instruction is added only on request', async () => {
+  const sitemap = site({ sources: [staticSource(['/a'])] });
+  await sitemap.sync();
+  assert.match(await sitemap.xml({ stylesheet: '/sitemap.css' }), /^<\?xml version="1.0" encoding="UTF-8"\?>\n<\?xml-stylesheet type="text\/css" href="\/sitemap.css"\?>\n<urlset/);
+  assert.doesNotMatch(await sitemap.xml(), /xml-stylesheet/);
+});

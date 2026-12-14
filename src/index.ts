@@ -20,9 +20,9 @@ export interface Sitemap {
   /** Number of chunk files needed for the current URL count. */
   chunkCount(): Promise<number>;
   /** XML for `/sitemap.xml`: a urlset, or a sitemap index when there is more than one chunk. */
-  xml(options?: { chunkUrl?: (id: number) => string }): Promise<string>;
+  xml(options?: { chunkUrl?: (id: number) => string; stylesheet?: string }): Promise<string>;
   /** XML urlset for one chunk. Null when the id is out of range. */
-  chunkXml(id: number): Promise<string | null>;
+  chunkXml(id: number, options?: { stylesheet?: string }): Promise<string | null>;
   /** Report of the latest sync, if any. */
   report(): Promise<SyncReport | undefined>;
 }
@@ -106,18 +106,19 @@ export function createSitemap(config: SitemapConfig): Sitemap {
     generateSitemaps: async () => Array.from({ length: await chunkCount() }, (_, id) => ({ id })),
     async xml(options = {}) {
       const all = await urls();
-      if (all.length <= chunkSize) return buildUrlsetXml(all);
+      if (all.length <= chunkSize) return buildUrlsetXml(all, options.stylesheet);
       const chunkUrl = options.chunkUrl ?? ((id: number) => `${baseUrl}/sitemaps/${id}.xml`);
       return buildIndexXml(
         Array.from({ length: Math.ceil(all.length / chunkSize) }, (_, id) => ({
           url: chunkUrl(id),
           lastModified: chunk(all, id).reduce<string | undefined>((max, u) => (u.lastModified && (!max || u.lastModified > max) ? u.lastModified : max), undefined),
         })),
+        options.stylesheet,
       );
     },
-    async chunkXml(id) {
+    async chunkXml(id, options = {}) {
       const part = Number.isInteger(id) && id >= 0 ? chunk(await urls(), id) : [];
-      return part.length ? buildUrlsetXml(part) : null;
+      return part.length ? buildUrlsetXml(part, options.stylesheet) : null;
     },
     report: async () => (await loadStored())?.report,
   };
@@ -130,4 +131,4 @@ export { apiSource, crawlSource, routesSource, staticSource, type ApiSourceOptio
 export { autoStore, fileStore, httpStore, isServerless, memoryStore, upstashStore } from './stores.js';
 export type * from './types.js';
 export { hashOf, rawFetch } from './utils.js';
-export { buildIndexXml, buildUrlsetXml } from './xml.js';
+export { buildIndexXml, buildUrlsetXml, SITEMAP_CSS } from './xml.js';

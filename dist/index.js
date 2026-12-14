@@ -83,16 +83,16 @@ export function createSitemap(config) {
         async xml(options = {}) {
             const all = await urls();
             if (all.length <= chunkSize)
-                return buildUrlsetXml(all);
+                return buildUrlsetXml(all, options.stylesheet);
             const chunkUrl = options.chunkUrl ?? ((id) => `${baseUrl}/sitemaps/${id}.xml`);
             return buildIndexXml(Array.from({ length: Math.ceil(all.length / chunkSize) }, (_, id) => ({
                 url: chunkUrl(id),
                 lastModified: chunk(all, id).reduce((max, u) => (u.lastModified && (!max || u.lastModified > max) ? u.lastModified : max), undefined),
-            })));
+            })), options.stylesheet);
         },
-        async chunkXml(id) {
+        async chunkXml(id, options = {}) {
             const part = Number.isInteger(id) && id >= 0 ? chunk(await urls(), id) : [];
-            return part.length ? buildUrlsetXml(part) : null;
+            return part.length ? buildUrlsetXml(part, options.stylesheet) : null;
         },
         report: async () => (await loadStored())?.report,
     };
@@ -103,4 +103,4 @@ export { fetchAllPages, PaginationError } from './paginate.js';
 export { apiSource, crawlSource, routesSource, staticSource } from './sources.js';
 export { autoStore, fileStore, httpStore, isServerless, memoryStore, upstashStore } from './stores.js';
 export { hashOf, rawFetch } from './utils.js';
-export { buildIndexXml, buildUrlsetXml } from './xml.js';
+export { buildIndexXml, buildUrlsetXml, SITEMAP_CSS } from './xml.js';

@@ -11,8 +11,9 @@ const VENDOR_DIR = 'vendor/dynamic-sitemap-service';
 const HELP = `dynamic-sitemap <command>
 
   init      [--site https://example.com] [--no-vendor] [--force]
-            Set up the current Next.js project: config file, app/sitemap, refresh route,
-            package.json scripts. Safe to re-run; existing files are kept unless --force.
+            Set up the current Next.js project: config file, sitemap routes, refresh route,
+            package.json scripts. Safe to re-run; existing files are kept unless --force
+            (sitemap.config.mjs is never overwritten).
 
   scan      [--out sitemap.routes.mjs] [--app app] [--trailing-slash|--no-trailing-slash]
             Write the static-route manifest. Runs before "next dev" / "next build".
@@ -91,24 +92,22 @@ export const sitemap = createSitemap({
 export default sitemap
 `;
 
-const sitemapRoute = (ts: boolean, rel: string, staticExport: boolean): string =>
-  ts
-    ? `import type { MetadataRoute } from 'next'
+const xmlRoute = (rel: string, staticExport: boolean): string => `import { createXmlRoutes } from '${PKG}/next'
 import { sitemap } from '${rel}'
 
+// Serves /sitemap.xml (styled for browsers by /sitemap.css; search engines read the plain XML).
 ${staticExport ? "export const dynamic = 'force-static'" : '// Regenerated in the background at most once an hour. Must be a literal number.\nexport const revalidate = 3600'}
 
-export default function Sitemap(): Promise<MetadataRoute.Sitemap> {
-  return sitemap.handler()
-}
-`
-    : `import { sitemap } from '${rel}'
+export const { GET } = createXmlRoutes(sitemap).index
+`;
 
-${staticExport ? "export const dynamic = 'force-static'" : '// Regenerated in the background at most once an hour. Must be a literal number.\nexport const revalidate = 3600'}
+const cssRoute = (rel: string): string => `import { createXmlRoutes } from '${PKG}/next'
+import { sitemap } from '${rel}'
 
-export default function Sitemap() {
-  return sitemap.handler()
-}
+// The stylesheet that makes /sitemap.xml readable in a browser.
+export const dynamic = 'force-static'
+
+export const { GET } = createXmlRoutes(sitemap).stylesheet
 `;
 
 const refreshRoute = (rel: string): string => `import { createRefreshRoute } from '${PKG}/next'
@@ -184,10 +183,21 @@ function init(): void {
 
   // 3. Project files. Relative imports, so no path alias is assumed.
   const up = '../'.repeat(appDir.split('/').length);
-  write('sitemap.config.mjs', configTemplate(site, trailingSlash));
-  if (!['js', 'jsx', 'ts', 'tsx'].some((ext) => fs.existsSync(path.join(cwd, appDir, `sitemap.${ext}`))) || force)
-    write(`${appDir}/sitemap.${ts ? 'ts' : 'js'}`, sitemapRoute(ts, `${up}sitemap.config.mjs`, staticExport));
-  else say(`kept     ${appDir}/sitemap.* (exists)`);
+  // The config is the user's own work: never overwritten, not even with --force.
+  if (fs.existsSync(path.join(cwd, 'sitemap.config.mjs'))) say('kept     sitemap.config.mjs (exists)');
+  else write('sitemap.config.mjs', configTemplate(site, trailingSlash));
+  const ext = ts ? 'ts' : 'js';
+  const metadataFile = ['js', 'jsx', 'ts', 'tsx'].map((e) => `${appDir}/sitemap.${e}`).find((f) => fs.existsSync(path.join(cwd, f)));
+  if (metadataFile && force) {
+    // app/sitemap.* and app/sitemap.xml/route.* cannot coexist.
+    fs.rmSync(path.join(cwd, metadataFile));
+    say(`removed  ${metadataFile} (replaced by ${appDir}/sitemap.xml/route.${ext})`);
+  }
+  if (metadataFile && !force) say(`kept     ${metadataFile} (exists — re-run with --force to switch to the browser-styled XML routes)`);
+  else {
+    write(`${appDir}/sitemap.xml/route.${ext}`, xmlRoute(`${up}../sitemap.config.mjs`, staticExport));
+    write(`${appDir}/sitemap.css/route.${ext}`, cssRoute(`${up}../sitemap.config.mjs`));
+  }
   if (!staticExport) write(`${appDir}/api/sitemap/refresh/route.${ts ? 'ts' : 'js'}`, refreshRoute(`${up}../../../sitemap.config.mjs`));
 
   const manifest = writeRoutesManifest('sitemap.routes.mjs', { cwd });
@@ -199,7 +209,7 @@ function init(): void {
 
   const manager = fs.existsSync(path.join(cwd, 'pnpm-lock.yaml')) ? 'pnpm' : fs.existsSync(path.join(cwd, 'yarn.lock')) ? 'yarn' : 'npm';
   const todo = [`run \`${manager} install\``];
-  if (site === 'https://example.com') todo.push('set baseUrl in sitemap.config.mjs (or the SITE_URL env var)');
+  if (site === 'https://example.com' && /https:\/\/example\.com/.test(fs.readFileSync(path.join(cwd, 'sitemap.config.mjs'), 'utf8'))) todo.push('set baseUrl in sitemap.config.mjs (or the SITE_URL env var)');
   todo.push('add your API sources in sitemap.config.mjs');
   for (const stale of ['public/sitemap.xml', 'public/sitemap_index.xml'])
     if (fs.existsSync(path.join(cwd, stale))) todo.push(`delete ${stale} — Next will not build while it shadows app/sitemap`);

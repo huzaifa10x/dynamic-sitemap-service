@@ -1,7 +1,7 @@
 # More than 45 000 URLs
 
-One sitemap file may hold 50 000 URLs. Serve a sitemap index instead — use these two route handlers
-**in place of** `app/sitemap.js`:
+One sitemap file may hold 50 000 URLs. Serve a sitemap index instead — keep the
+`/sitemap.xml` route that `init` created and add the chunk route:
 
 ```js
 // app/sitemap.xml/route.js

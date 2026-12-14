@@ -21,9 +21,12 @@ export interface Sitemap {
     /** XML for `/sitemap.xml`: a urlset, or a sitemap index when there is more than one chunk. */
     xml(options?: {
         chunkUrl?: (id: number) => string;
+        stylesheet?: string;
     }): Promise<string>;
     /** XML urlset for one chunk. Null when the id is out of range. */
-    chunkXml(id: number): Promise<string | null>;
+    chunkXml(id: number, options?: {
+        stylesheet?: string;
+    }): Promise<string | null>;
     /** Report of the latest sync, if any. */
     report(): Promise<SyncReport | undefined>;
 }
@@ -36,4 +39,4 @@ export { apiSource, crawlSource, routesSource, staticSource, type ApiSourceOptio
 export { autoStore, fileStore, httpStore, isServerless, memoryStore, upstashStore } from './stores.js';
 export type * from './types.js';
 export { hashOf, rawFetch } from './utils.js';
-export { buildIndexXml, buildUrlsetXml } from './xml.js';
+export { buildIndexXml, buildUrlsetXml, SITEMAP_CSS } from './xml.js';

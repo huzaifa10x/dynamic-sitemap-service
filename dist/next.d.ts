@@ -18,17 +18,28 @@ export declare function createRefreshRoute(sitemap: Sitemap, options?: RefreshOp
     GET: (request: Request) => Promise<Response>;
     POST: (request: Request) => Promise<Response>;
 };
+export interface XmlRoutesOptions {
+    /**
+     * Path of the CSS stylesheet that makes the sitemap readable in a browser. Default `/sitemap.css`
+     * (serve it with the `stylesheet` handler). `false` leaves the XML unstyled.
+     */
+    stylesheet?: string | false;
+}
 /**
- * Route handlers for sites that outgrow one file (> `chunkSize` URLs) and need a real sitemap index
- * at `/sitemap.xml` — something `app/sitemap.js` + `generateSitemaps` does not produce.
+ * Route handlers that serve the sitemap as hand-built XML — a browser-readable table (like
+ * WordPress SEO plugins), and a real sitemap index once the site passes `chunkSize` URLs.
  *
  *   // app/sitemap.xml/route.js      → export const { GET } = createXmlRoutes(sitemap).index
- *   // app/sitemaps/[id]/route.js    → export const { GET } = createXmlRoutes(sitemap).chunk
+ *   // app/sitemap.css/route.js      → export const { GET } = createXmlRoutes(sitemap).stylesheet
+ *   // app/sitemaps/[id]/route.js    → export const { GET } = createXmlRoutes(sitemap).chunk   (large sites only)
  *
- * (Use these INSTEAD of `app/sitemap.js`, not together with it.)
+ * Use these INSTEAD of `app/sitemap.js`, not together with it.
  */
-export declare function createXmlRoutes(sitemap: Sitemap): {
+export declare function createXmlRoutes(sitemap: Sitemap, options?: XmlRoutesOptions): {
     index: {
+        GET: () => Promise<Response>;
+    };
+    stylesheet: {
         GET: () => Promise<Response>;
     };
     chunk: {
